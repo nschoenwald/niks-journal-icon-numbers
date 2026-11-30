@@ -1,6 +1,8 @@
 # Nik's Journal Icon Numbers
 
 ![Foundry v14](https://img.shields.io/badge/Foundry-v14-orange)
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-journal-icon-numbers/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-journal-icon-numbers/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-journal-icon-numbers/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-journal-icon-numbers/releases)
 
 **Nik's Journal Icon Numbers** gives map notes numbered icons automatically. Drag a journal entry called
 "12 Tavern" or "A3 Guard Room" onto the map, and its note gets an icon showing "12" or "A3", in the shape, colors
