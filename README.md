@@ -24,6 +24,16 @@ Based on [Automatic Journal Icon Numbers](https://github.com/tcflanag/journal_ic
 
 ---
 
+## Installation
+
+This module isn't in Foundry's package browser. To install it, open **Add-on Modules** on Foundry's setup screen, click **Install Module**, paste this URL into **Manifest URL** and click **Install**:
+
+```
+https://github.com/nschoenwald/niks-journal-icon-numbers/releases/latest/download/module.json
+```
+
+---
+
 ## Features
 
 ### Automatic icons
