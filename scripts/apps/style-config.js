@@ -1,4 +1,5 @@
-import { MODULE_ID, SIZE_KEYS, STYLE_KEYS, TEMPLATES, getSetting } from "../constants.js";
+import { MODULE_ID, STYLE_KEYS, TEMPLATES, getSetting, loc, warn } from "../constants.js";
+import { updateInheritedIcons } from "../icon-batch.js";
 import { getDefaultStyle, normalizeStyle } from "../icon-svg.js";
 import { IconPreview, activateColorFields, readStyle, styleFieldsContext } from "../style-ui.js";
 
@@ -69,11 +70,14 @@ export default class StyleConfig extends HandlebarsApplicationMixin(ApplicationV
     const iconScale = Number(data.iconScale);
     if ( Number.isFinite(iconScale) && (iconScale > 0) ) updates.push(["iconScale", iconScale]);
     const fontSize = Math.round(Number(data.fontSize));
-    if ( Number.isFinite(fontSize) ) updates.push(["fontSize", Math.clamp(fontSize, 8, 128)]);
-    for ( const [key, value] of updates ) {
-      if ( (STYLE_KEYS.includes(key) || SIZE_KEYS.includes(key)) && (getSetting(key) !== value) ) {
-        await game.settings.set(MODULE_ID, key, value);
-      }
-    }
+    if ( data.fontSize && Number.isFinite(fontSize) ) updates.push(["fontSize", Math.clamp(fontSize, 8, 128)]);
+    const changed = updates.filter(([key, value]) => getSetting(key) !== value);
+    for ( const [key, value] of changed ) await game.settings.set(MODULE_ID, key, value);
+    // Not awaited: the window closes, a notification shows the progress
+    updateInheritedIcons(changed.map(([key]) => key).filter(k => STYLE_KEYS.includes(k)), loc("StyleConfig.Progress"))
+      .then(({failed, total}) => {
+        if ( failed ) ui.notifications.warn(loc("Rebuild.Failed", {failed, total}));
+      })
+      .catch(err => warn("Could not update the icons to the new default style.", err));
   }
 }

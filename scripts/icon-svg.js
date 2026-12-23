@@ -1,6 +1,13 @@
 import { ICON_TYPES, STYLE_KEYS, debug, getSetting, warn } from "./constants.js";
 
 const SIZE = 512;
+
+/**
+ * The size Foundry draws the SVG at before scaling it to the note. Large enough to stay sharp when zoomed in on a
+ * high-resolution screen, small enough not to waste texture memory with many notes.
+ */
+const TEXTURE_SIZE = 384;
+
 const STOCK_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -17,12 +24,13 @@ export function getDefaultStyle() {
 export function normalizeStyle(style={}) {
   const defaults = getDefaultStyle();
   const num = (v, d, min, max) => {
+    if ( (v === null) || (v === "") ) return d; // A cleared number field, not zero
     const n = Number(v);
     return Number.isFinite(n) ? Math.clamp(n, min, max) : d;
   };
   const color = (v, d) => (typeof v === "string") && HEX_COLOR.test(v.trim()) ? v.trim().toLowerCase() : d;
   return {
-    iconType: style.iconType in ICON_TYPES ? style.iconType : defaults.iconType,
+    iconType: Object.hasOwn(ICON_TYPES, style.iconType) ? style.iconType : defaults.iconType,
     foreColor: color(style.foreColor, defaults.foreColor),
     backColor: color(style.backColor, defaults.backColor),
     fontFamily: typeof style.fontFamily === "string" ? style.fontFamily.trim() : defaults.fontFamily,
@@ -47,7 +55,7 @@ export function splitColor(value) {
   let hex = (typeof value === "string") && HEX_COLOR.test(value) ? value.slice(1) : "000000";
   if ( hex.length <= 4 ) hex = [...hex].map(c => c + c).join("");
   const alpha = hex.length === 8 ? parseInt(hex.slice(6), 16) / 255 : 1;
-  return {rgb: `#${hex.slice(0, 6)}`.toLowerCase(), alpha: Math.round(alpha * 100) / 100};
+  return {rgb: `#${hex.slice(0, 6)}`.toLowerCase(), alpha};
 }
 
 /**
@@ -60,6 +68,16 @@ export function joinColor(rgb, alpha) {
   const {rgb: base} = splitColor(rgb);
   const a = Math.round(Math.clamp(Number(alpha) || 0, 0, 1) * 255);
   return `${base}${a.toString(16).padStart(2, "0")}`;
+}
+
+/**
+ * Are two colors the same to the eye? Before 14.3.0 the forms rounded the opacity, which changed it by up to one step.
+ * @param {string} a
+ * @param {string} b
+ */
+export function sameColor(a, b) {
+  const [x, y] = [splitColor(a), splitColor(b)];
+  return (x.rgb === y.rgb) && (Math.round(Math.abs(x.alpha - y.alpha) * 255) <= 1);
 }
 
 /* -------------------------------------------- */
@@ -128,6 +146,23 @@ function variantAxis(bold, italic) {
   return "";
 }
 
+/** A font that certainly exists, to tell a missing font from an unreachable service. */
+const PROBE_URL = "https://fonts.googleapis.com/css2?family=Roboto&text=0";
+
+/** The running or recent reachability check, so several failing fonts don't each start their own. */
+let probe = null;
+
+/**
+ * Can Google Fonts be reached right now? The result is reused for ten seconds.
+ * @returns {Promise<boolean>}
+ */
+function isGoogleReachable() {
+  if ( !probe || ((Date.now() - probe.time) > 10_000) ) {
+    probe = {time: Date.now(), result: fetch(PROBE_URL).then(r => r.ok, () => false)};
+  }
+  return probe.result;
+}
+
 async function blobToDataURL(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -153,8 +188,15 @@ async function fetchFontCSS(family, bold, italic, text) {
     const familyParam = encodeURIComponent(family).replace(/%20/g, "+");
     const url = `https://fonts.googleapis.com/css2?family=${familyParam}${variantAxis(bold, italic)}`
       + `&text=${encodeURIComponent(text)}`;
+    let response;
     try {
-      const response = await fetch(url);
+      response = await fetch(url);
+    } catch(err) {
+      // Google's error responses have no CORS header, so for a browser a font or variant that doesn't exist looks the
+      // same as a network failure. Only a font that is known to exist can tell the two apart.
+      return {css: null, status: await isGoogleReachable() ? "missing" : "unavailable"};
+    }
+    try {
       if ( !response.ok ) {
         return {css: null, status: [400, 404].includes(response.status) ? "missing" : "unavailable"};
       }
@@ -331,7 +373,7 @@ export async function buildSVG(style, text) {
       + `font-weight="${font.bold ? 700 : 400}" font-style="${font.italic ? "italic" : "normal"}">`
       + `${escapeXML(text)}</text>`
     : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="128" height="128" `
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${TEXTURE_SIZE}" height="${TEXTURE_SIZE}" `
     + `style="shape-rendering:geometricPrecision;text-rendering:geometricPrecision">${defs}<g>${shape}${label}</g></svg>`;
   debug("Built SVG", text, style);
   return {svg, fontFound: font.found, fontUnavailable: font.unavailable};

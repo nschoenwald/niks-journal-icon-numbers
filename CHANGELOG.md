@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.3.0] - 2026-12-23
+
+Needs Foundry 14.371 and D&D 5e 6.1.2 or newer.
+
+### Added
+- **Notes follow the default style:** changing the default icon style now updates existing notes too, except for what you changed on a note itself. **Use Default Style** in the Map Note window sets a note back.
+- **Change several notes at once:** select map notes and open Foundry's Note Palette to change their automatic icons together.
+- **Preview on the map:** the icon on the map changes while you edit it in the Map Note window.
+- **More notes get icons:** notes created with the note tool and **Create Journal**, or by macros, now get their automatic icon too.
+- **Imported scenes:** icons whose images are missing in your world are created during the import.
+
+### Changed
+- Icons are sharper when you zoom in. Run **Rebuild Icons** once to redraw existing ones.
+- Icon and label sizes you set in the Note Palette now win over the module's sizes for new notes.
+- Quick Add no longer flashes the Map Note window.
+
+### Fixed
+- **Note Palette:** opening it no longer turns off automatic icons for new notes, or changes the size of selected notes.
+- **Google Fonts:** fonts without a bold or italic style use their regular style again, instead of the default font. A misspelled font name no longer shows a warning that Google can't be reached.
+- **Undo:** Ctrl+Z on the notes layer no longer gets stuck, and brings back the previous icon.
+- **Your own icons are safe:** opening and saving an existing note no longer replaces an icon you picked. An automatic icon you turned off stays off when you change the label.
+- **Renames:** notes now follow pages that were just imported or duplicated. Renaming a compendium entry no longer changes notes in the world.
+- Upload folders with spaces or umlauts no longer get the same icons uploaded again.
+- Clearing a number field uses the default instead of the smallest value.
+- Unsaved changes in the Map Note window are kept when the note changes in the meantime.
+- Players can create icons even if the upload folder doesn't exist yet. The GM's client takes over.
+
 ## [14.2.1] - 2026-11-30
 
 ### Changed

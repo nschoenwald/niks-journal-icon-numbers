@@ -10,6 +10,7 @@ export const I18N = "NJIN";
 export const DEFAULT_UPLOAD_PATH = `assets/${MODULE_ID}`;
 
 export const TEMPLATES = {
+  notePalette: `modules/${MODULE_ID}/templates/note-palette.hbs`,
   noteConfig: `modules/${MODULE_ID}/templates/note-config.hbs`,
   styleFields: `modules/${MODULE_ID}/templates/style-fields.hbs`,
   styleConfig: `modules/${MODULE_ID}/templates/style-config.hbs`,

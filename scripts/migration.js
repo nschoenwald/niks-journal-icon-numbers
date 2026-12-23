@@ -2,7 +2,8 @@ import { DEFAULT_UPLOAD_PATH, LEGACY_ID, MATCH_KEYS, MODULE_ID, SIZE_KEYS, STYLE
 import {
   copyIntoUploadFolder, ensureIcon, folderExists, normalizeFolder, normalizePath, uploadFolder
 } from "./icon-files.js";
-import { styleOf } from "./notes.js";
+import { removeRedundantStyles } from "./icon-batch.js";
+import { ownUpdate, styleOf } from "./notes.js";
 
 /** Default upload folder of the original module. */
 const LEGACY_FOLDER = `upload/${LEGACY_ID}`;
@@ -72,11 +73,22 @@ async function migrateNotes() {
       updates.push({_id: note.id, [`flags.${MODULE_ID}`]: flags});
     }
     if ( !updates.length ) continue;
-    await scene.updateEmbeddedDocuments("Note", updates, {[MODULE_ID]: {migration: true}});
+    await scene.updateEmbeddedDocuments("Note", updates, ownUpdate("migration"));
     count += updates.length;
   }
   debug(`Migrated ${count} notes`);
   return count;
+}
+
+/** Let notes follow the default style wherever they don't differ from it. Runs once, on the active GM. */
+export async function migrateStyles() {
+  if ( !game.user.isActiveGM || getSetting("stylesMigrated") ) return;
+  try {
+    await removeRedundantStyles();
+    await game.settings.set(MODULE_ID, "stylesMigrated", true);
+  } catch(err) {
+    warn("Updating the stored icon styles failed.", err);
+  }
 }
 
 /* -------------------------------------------- */
@@ -189,7 +201,7 @@ async function moveFiles(scenes, total, target) {
       } else failed++;
       progress.update({pct: ++done / total});
     }
-    if ( updates.length ) await scene.updateEmbeddedDocuments("Note", updates, {[MODULE_ID]: {migration: true}});
+    if ( updates.length ) await scene.updateEmbeddedDocuments("Note", updates, ownUpdate("migration"));
   }
   progress.update({pct: 1});
   if ( failed ) ui.notifications.warn(loc("Notifications.FilesMigratedFailed", {failed, total}), {permanent: true});

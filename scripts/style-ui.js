@@ -23,8 +23,8 @@ export function styleFieldsContext(style, prefix, rootId) {
 }
 
 /**
- * Keep the hidden #rrggbbaa inputs in sync with their color picker and opacity slider. The listeners run on the
- * controls themselves, so the hidden value is up to date before the change bubbles to the form.
+ * Keep the hidden #rrggbbaa inputs in sync with their color picker and opacity slider. The form gets the events from the
+ * hidden input instead: it has the field's name, and its value is up to date.
  * @param {HTMLElement} root
  */
 export function activateColorFields(root) {
@@ -33,9 +33,11 @@ export function activateColorFields(root) {
     const range = group.querySelector(".njin-alpha");
     const label = group.querySelector(".njin-alpha-value");
     const hidden = group.querySelector("input[type=hidden]");
-    const sync = () => {
+    const sync = event => {
+      event.stopPropagation();
       hidden.value = joinColor(picker.value || "#000000", range.value);
       label.textContent = alphaLabel(Number(range.value));
+      hidden.dispatchEvent(new Event(event.type, {bubbles: true}));
     };
     for ( const el of [picker, range] ) {
       el.addEventListener("input", sync);
@@ -61,6 +63,28 @@ export function readStyle(root, prefix) {
 }
 
 /**
+ * Write a style into the fields.
+ * @param {HTMLElement} root
+ * @param {string} prefix
+ * @param {object} style
+ */
+export function writeStyle(root, prefix, style) {
+  for ( const key of STYLE_KEYS ) {
+    const input = root.querySelector(`[name="${prefix}${key}"]`);
+    if ( input.type === "checkbox" ) input.checked = style[key];
+    else if ( input.type === "hidden" ) {
+      const group = input.closest(".njin-color");
+      const {rgb, alpha} = splitColor(style[key]);
+      group.querySelector(".njin-alpha").value = alpha;
+      group.querySelector("color-picker").value = rgb; // Also updates the hidden input
+      continue;
+    }
+    else input.value = style[key];
+    input.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+}
+
+/**
  * Renders previews into an image, ignoring results that arrive after a newer request.
  */
 export class IconPreview {
@@ -70,6 +94,9 @@ export class IconPreview {
   constructor(root) {
     this.root = root;
   }
+
+  /** Called with the source of each generated icon. */
+  onIcon = null;
 
   #request = 0;
 
@@ -95,6 +122,7 @@ export class IconPreview {
       const {src, fontFound} = await buildPreviewSrc(style, text);
       if ( request !== this.#request ) return;
       this.#setImage(src);
+      this.onIcon?.(src);
       if ( this.fontWarning ) this.fontWarning.hidden = fontFound;
     }, 250);
   }

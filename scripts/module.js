@@ -3,8 +3,10 @@ import FolderIconsConfig from "./apps/folder-icons-config.js";
 import MatchingConfig from "./apps/matching-config.js";
 import RebuildIcons, { rebuildIcons } from "./apps/rebuild-icons.js";
 import StyleConfig from "./apps/style-config.js";
-import { migrateCompendiumIcons, migrateFromLegacy, migrateIconFiles } from "./migration.js";
+import { migrateCompendiumIcons, migrateFromLegacy, migrateIconFiles, migrateStyles } from "./migration.js";
+import { registerImportHooks } from "./icon-batch.js";
 import { onRenderNoteConfig } from "./note-config.js";
+import { registerPaletteHooks } from "./note-palette.js";
 import { applyIcon, applyPendingIcons, getNoteFlags, registerNoteHooks } from "./notes.js";
 import { matchLabel } from "./matching.js";
 import { registerRenameHooks } from "./renames.js";
@@ -79,6 +81,7 @@ function registerSettings() {
 
   register("legacyMigrated", {type: Boolean, default: false});
   register("iconFilesMigrated", {type: Boolean, default: false});
+  register("stylesMigrated", {type: Boolean, default: false});
   register("compendiumFilesMigrated", {type: Boolean, default: false});
 }
 
@@ -97,8 +100,11 @@ Hooks.once("ready", async () => {
   Hooks.on("renderNoteConfig", onRenderNoteConfig);
   registerNoteHooks();
   registerRenameHooks();
+  registerImportHooks();
+  registerPaletteHooks();
   await migrateFromLegacy();
   await migrateIconFiles();
+  await migrateStyles();
   await migrateCompendiumIcons();
   await applyPendingIcons();
 });

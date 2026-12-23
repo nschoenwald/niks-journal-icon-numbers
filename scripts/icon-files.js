@@ -12,8 +12,14 @@ const knownFiles = new Map();
 /** Icons being generated right now, by file path, so parallel requests for the same icon upload it once. */
 const pending = new Map();
 
+/** Version of the drawing code. Part of the file name, see iconFilename. */
+const ICON_VERSION = 3;
+
 /** Whether this session already warned that Google Fonts can't be reached. */
 let fontWarningShown = false;
+
+/** The upload folder is missing and this user may not create folders. A GM has to create the icon. */
+export class MissingFolderError extends Error {}
 
 /** Can the current user create icon files? */
 export function canUpload(user=game.user) {
@@ -29,12 +35,22 @@ function fileSource() {
   return globalThis.ForgeVTT?.usingTheForge ? "forgevtt" : "data";
 }
 
+/** Decode a URL-encoded path. Paths that aren't encoded, or contain a stray "%", stay as they are. */
+function decodePath(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch(err) {
+    return path;
+  }
+}
+
 /**
- * Bring a folder path into the form used for comparisons: forward slashes, no leading or trailing slash.
+ * Bring a folder path into the form used for comparisons: decoded (the folder picker returns "my%20icons"), forward
+ * slashes, no leading or trailing slash.
  * @param {string} path
  */
 export function normalizeFolder(path) {
-  return String(path ?? "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  return decodePath(String(path ?? "").trim()).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
 }
 
 /** The folder new icons are saved in, relative to the user data root. */
@@ -59,9 +75,8 @@ function hash(str) {
  * @param {string} text
  */
 function iconFilename(style, text) {
-  // "font-2": before 14.1.1, a font that failed to load was saved under the same name as the real icon. The new name
-  // lets Rebuild Icons replace those images.
-  const key = JSON.stringify([text, ...STYLE_KEYS.map(k => style[k]), ...(style.fontFamily ? ["font-2"] : [])]);
+  // Raise the version whenever the same style is drawn differently, so Rebuild Icons replaces the old images.
+  const key = JSON.stringify([ICON_VERSION, text, ...STYLE_KEYS.map(k => style[k])]);
   const readable = text.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 16);
   return `${hash(key)}_${readable}.svg`;
 }
@@ -79,6 +94,8 @@ async function listFolder(source, folder) {
     const result = await FilePicker().browse(source, folder);
     files = new Map(result.files.map(f => [normalizePath(f), f]));
   } catch(err) {
+    // Foundry lets only assistant GMs and above create folders, whatever the upload permission says
+    if ( !game.user.isGM ) throw new MissingFolderError(`The upload folder ${folder} can't be opened`);
     debug("Upload folder not found, creating it", folder, err);
     await createFolders(source, folder);
     files = new Map();
@@ -93,10 +110,7 @@ export function normalizePath(file) {
   try {
     if ( /^https?:\/\//.test(file) ) path = new URL(file).pathname.split("/").slice(2).join("/");
   } catch(err) { /* Not a URL */ }
-  try {
-    path = decodeURIComponent(path);
-  } catch(err) { /* Not encoded */ }
-  return path.replace(/^\/+/, "");
+  return decodePath(path).replace(/^\/+/, "");
 }
 
 async function createFolders(source, folder) {

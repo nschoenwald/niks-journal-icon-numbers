@@ -1,9 +1,6 @@
 import { MODULE_ID, debug, getSetting, warn } from "./constants.js";
 import { matchLabel } from "./matching.js";
 
-/** The last known name of each journal entry and page. Update hooks only receive the new name. */
-const knownNames = new Map();
-
 /**
  * Update the icon text of notes whose journal entry or page was renamed. A text that didn't come from the old name
  * was typed by hand and stays. So does the icon if the new name doesn't match any pattern.
@@ -29,39 +26,35 @@ async function updateNotes(doc, oldName) {
     if ( !updates.length ) continue;
     debug(`Renamed "${oldName}" to "${doc.name}": updating ${updates.length} notes in ${scene.name}`);
     try {
-      await scene.updateEmbeddedDocuments("Note", updates); // The note hooks then create the new icons
+      // The note hooks then create the new icons. Not a step for Ctrl+Z on the map: the journal wouldn't change back.
+      await scene.updateEmbeddedDocuments("Note", updates, {isUndo: true});
     } catch(err) {
       warn(`Could not update the notes of scene ${scene.uuid}.`, err);
     }
   }
 }
 
-function onUpdate(doc, changes) {
-  const oldName = knownNames.get(doc.uuid);
-  knownNames.set(doc.uuid, doc.name);
-  if ( !("name" in changes) || (oldName === undefined) || (oldName === doc.name) ) return;
+/**
+ * Update hooks only receive the new name. The user who renames the document sends the old one along in the options,
+ * which reach every client.
+ */
+function onPreUpdate(doc, changes, options) {
+  if ( doc.pack || !("name" in changes) || (changes.name === doc.name) ) return;
+  options[MODULE_ID] ??= {};
+  options[MODULE_ID].oldNames ??= {};
+  options[MODULE_ID].oldNames[doc.id] = doc.name;
+}
+
+function onUpdate(doc, changes, options) {
+  const oldName = options[MODULE_ID]?.oldNames?.[doc.id];
+  // A compendium entry can have the same id as the entry in the world
+  if ( doc.pack || (oldName === undefined) || (oldName === doc.name) ) return;
   if ( game.user.isActiveGM && getSetting("followRenames") ) updateNotes(doc, oldName);
 }
 
-// These listeners return nothing on purpose: a hook listener that returns false stops the listeners after it.
-function remember(doc) {
-  knownNames.set(doc.uuid, doc.name);
-}
-
-function forget(doc) {
-  knownNames.delete(doc.uuid);
-}
-
-/** Only GMs track names: the active GM updates the notes, and any GM may become the active one. */
 export function registerRenameHooks() {
-  if ( !game.user.isGM ) return;
-  for ( const entry of game.journal ) {
-    remember(entry);
-    for ( const page of entry.pages ) remember(page);
-  }
   for ( const type of ["JournalEntry", "JournalEntryPage"] ) {
-    Hooks.on(`create${type}`, remember);
+    Hooks.on(`preUpdate${type}`, onPreUpdate);
     Hooks.on(`update${type}`, onUpdate);
-    Hooks.on(`delete${type}`, forget);
   }
 }

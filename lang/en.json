@@ -4,7 +4,7 @@
       "styleMenu": {
         "Name": "Default Icon Style",
         "Label": "Default Icon Style",
-        "Hint": "Shape, colors and font of new icons, and the size of new map notes. Each note can change its own style."
+        "Hint": "Shape, colors and font of automatic icons, and the size of new map notes. Existing notes follow the default style, except where you changed their own style."
       },
       "matchingMenu": {
         "Name": "Name Matching",
@@ -14,7 +14,7 @@
       "rebuildMenu": {
         "Name": "Rebuild Icons",
         "Label": "Rebuild Icons",
-        "Hint": "Creates the icon images of all map notes with an automatic icon again, in every scene. Use it after deleting the images, moving the upload folder or changing the default style."
+        "Hint": "Creates the icon images of all map notes with an automatic icon again, in every scene. Use it after deleting the images or moving the upload folder, or to give every note the default style."
       },
       "folderIcon": {
         "Name": "Icons from Folders",
@@ -107,12 +107,15 @@
       }
     },
     "NoteConfig": {
-      "Legend": "Automatic Icon"
+      "Legend": "Automatic Icon",
+      "ResetStyle": "Use Default Style",
+      "ResetStyleHint": "Sets shape, colors and font back to the world's default style. The note then follows later changes of the default style."
     },
     "StyleConfig": {
       "Title": "Default Icon Style",
       "NewNotes": "New Map Notes",
-      "Style": "Icon Style"
+      "Style": "Icon Style",
+      "Progress": "Updating map note icons to the new default style…"
     },
     "Matching": {
       "Title": "Name Matching",
@@ -144,7 +147,7 @@
       },
       "Defaults": {
         "Name": "Use the default style",
-        "Hint": "Replaces each note's style and size with the current defaults. The icon text is kept."
+        "Hint": "Replaces each note's style and size with the current defaults. The icon text is kept, and the notes follow later changes of the default style."
       },
       "Submit": "Rebuild",
       "Progress": "Rebuilding map note icons…",
@@ -170,6 +173,10 @@
       "Icon": "Stock icon",
       "Add": "Add Folder",
       "Remove": "Remove"
+    },
+    "Palette": {
+      "AutoIconHint": "Gives each selected note a generated icon with the text from its own name.",
+      "MixedColors": "The selected notes have different colors. Changing one sets it for all of them."
     }
   }
 }

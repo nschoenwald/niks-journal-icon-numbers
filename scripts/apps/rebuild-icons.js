@@ -1,7 +1,7 @@
-import { MODULE_ID, STYLE_KEYS, TEMPLATES, loc, warn } from "../constants.js";
-import { clearFileCache, ensureIcon } from "../icon-files.js";
-import { getDefaultStyle } from "../icon-svg.js";
-import { defaultIconSize, styleOf } from "../notes.js";
+import { MODULE_ID, TEMPLATES, loc, warn } from "../constants.js";
+import { clearStyleChanges, findIconNotes, updateIcons } from "../icon-batch.js";
+import { clearFileCache } from "../icon-files.js";
+import { defaultIconSize } from "../new-notes.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -12,49 +12,18 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * @returns {Promise<number>}  The number of notes rebuilt.
  */
 export async function rebuildIcons({useDefaults=false}={}) {
-  clearFileCache();
-  const scenes = game.scenes.map(scene => ({
-    scene,
-    notes: scene.notes.filter(n => n.flags?.[MODULE_ID]?.autoIcon && n.flags[MODULE_ID].iconText)
-  })).filter(s => s.notes.length);
-  const total = scenes.reduce((n, s) => n + s.notes.length, 0);
-  if ( !total ) {
+  const targets = findIconNotes(game.scenes);
+  if ( !targets.length ) {
     ui.notifications.info(loc("Rebuild.None"));
     return 0;
   }
-
-  const defaults = getDefaultStyle();
-  const progress = ui.notifications.info(loc("Rebuild.Progress"), {progress: true});
-  let done = 0;
-  let failed = 0;
-  for ( const {scene, notes} of scenes ) {
-    const updates = [];
-    for ( const note of notes ) {
-      const flags = useDefaults ? {...note.flags[MODULE_ID], ...defaults} : note.flags[MODULE_ID];
-      try {
-        const src = await ensureIcon(styleOf(flags), flags.iconText);
-        if ( !src ) throw new Error("The note has no icon text");
-        const update = {_id: note.id, "texture.src": src};
-        if ( useDefaults ) {
-          for ( const key of STYLE_KEYS ) update[`flags.${MODULE_ID}.${key}`] = defaults[key];
-          update.iconSize = defaultIconSize(scene.grid.size);
-        }
-        updates.push(update);
-      } catch(err) {
-        failed++;
-        warn(`Could not rebuild the icon of note ${note.uuid}.`, err);
-      }
-      progress.update({pct: ++done / total});
-    }
-    if ( !updates.length ) continue;
-    try {
-      await scene.updateEmbeddedDocuments("Note", updates, {[MODULE_ID]: {rebuild: true}});
-    } catch(err) {
-      failed += updates.length;
-      warn(`Could not update the notes of scene ${scene.uuid}.`, err);
-    }
+  clearFileCache();
+  const options = {message: loc("Rebuild.Progress")};
+  if ( useDefaults ) {
+    options.getStyle = () => ({});
+    options.getChanges = note => ({...clearStyleChanges(note), iconSize: defaultIconSize(note.parent.grid.size)});
   }
-  progress.update({pct: 1});
+  const {total, failed} = await updateIcons(targets, options);
   if ( failed ) ui.notifications.warn(loc("Rebuild.Failed", {failed, total}));
   else ui.notifications.info(loc("Rebuild.Done", {count: total}));
   return total - failed;
@@ -94,6 +63,7 @@ export default class RebuildIcons extends HandlebarsApplicationMixin(Application
   }
 
   static async #onSubmit(event, form, formData) {
-    rebuildIcons({useDefaults: formData.object.mode === "defaults"});
+    rebuildIcons({useDefaults: formData.object.mode === "defaults"})
+      .catch(err => warn("Could not rebuild the icons.", err));
   }
 }

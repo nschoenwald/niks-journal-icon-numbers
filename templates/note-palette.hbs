@@ -1,0 +1,14 @@
+<details class="njin-palette" data-sync="details-njin">
+    <summary>{{localize "NJIN.NoteConfig.Legend"}}</summary>
+    <fieldset>
+        <legend data-action="closeDetails">{{localize "NJIN.NoteConfig.Legend"}}</legend>
+        <div class="form-group">
+            <label for="{{rootId}}-njin-autoIcon">{{localize "NJIN.Fields.autoIcon.Name"}}</label>
+            <div class="form-fields">
+                <input type="checkbox" id="{{rootId}}-njin-autoIcon" name="{{prefix}}autoIcon" {{checked flags.autoIcon}}>
+            </div>
+            <p class="hint">{{localize "NJIN.Palette.AutoIconHint"}}</p>
+        </div>
+        {{> "modules/niks-journal-icon-numbers/templates/style-fields.hbs"}}
+    </fieldset>
+</details>

@@ -4,7 +4,7 @@
       "styleMenu": {
         "Name": "Standard-Iconstil",
         "Label": "Standard-Iconstil",
-        "Hint": "Form, Farben und Schrift neuer Icons sowie die Größe neuer Kartennotizen. Jede Notiz kann ihren eigenen Stil haben."
+        "Hint": "Form, Farben und Schrift automatischer Icons sowie die Größe neuer Kartennotizen. Vorhandene Notizen folgen dem Standardstil, außer wo du ihren eigenen Stil geändert hast."
       },
       "matchingMenu": {
         "Name": "Namenserkennung",
@@ -14,7 +14,7 @@
       "rebuildMenu": {
         "Name": "Icons neu erstellen",
         "Label": "Icons neu erstellen",
-        "Hint": "Erstellt die Iconbilder aller Kartennotizen mit automatischem Icon in allen Szenen neu. Nützlich, nachdem die Bilder gelöscht, der Upload-Ordner verschoben oder der Standardstil geändert wurde."
+        "Hint": "Erstellt die Iconbilder aller Kartennotizen mit automatischem Icon in allen Szenen neu. Nützlich, nachdem die Bilder gelöscht oder der Upload-Ordner verschoben wurde, oder um allen Notizen den Standardstil zu geben."
       },
       "folderIcon": {
         "Name": "Icons aus Ordnern",
@@ -107,12 +107,15 @@
       }
     },
     "NoteConfig": {
-      "Legend": "Automatisches Icon"
+      "Legend": "Automatisches Icon",
+      "ResetStyle": "Standardstil verwenden",
+      "ResetStyleHint": "Setzt Form, Farben und Schrift auf den Standardstil der Welt zurück. Die Notiz folgt danach späteren Änderungen am Standardstil."
     },
     "StyleConfig": {
       "Title": "Standard-Iconstil",
       "NewNotes": "Neue Kartennotizen",
-      "Style": "Iconstil"
+      "Style": "Iconstil",
+      "Progress": "Icons der Kartennotizen werden an den neuen Standardstil angepasst…"
     },
     "Matching": {
       "Title": "Namenserkennung",
@@ -144,7 +147,7 @@
       },
       "Defaults": {
         "Name": "Standardstil verwenden",
-        "Hint": "Ersetzt Stil und Größe jeder Notiz durch die aktuellen Standardwerte. Der Icontext bleibt erhalten."
+        "Hint": "Ersetzt Stil und Größe jeder Notiz durch die aktuellen Standardwerte. Der Icontext bleibt erhalten, und die Notizen folgen späteren Änderungen am Standardstil."
       },
       "Submit": "Neu erstellen",
       "Progress": "Icons der Kartennotizen werden neu erstellt…",
@@ -170,6 +173,10 @@
       "Icon": "Standard-Icon",
       "Add": "Ordner hinzufügen",
       "Remove": "Entfernen"
+    },
+    "Palette": {
+      "AutoIconHint": "Gibt jeder ausgewählten Notiz ein erzeugtes Icon mit dem Text aus ihrem eigenen Namen.",
+      "MixedColors": "Die ausgewählten Notizen haben verschiedene Farben. Eine Änderung gilt für alle."
     }
   }
 }

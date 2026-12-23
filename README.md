@@ -17,8 +17,8 @@ Based on [Automatic Journal Icon Numbers](https://github.com/tcflanag/journal_ic
 
 ## Compatibility
 
-- **Foundry VTT**: V14 (14.370 or newer)
-- **System**: D&D 5e 6.1
+- **Foundry VTT**: V14 (14.371 or newer)
+- **System**: D&D 5e 6.1 (6.1.2 or newer)
 - **Languages**: English and German.
 - No other modules needed.
 
@@ -54,23 +54,37 @@ picks the icon text from it. These formats are recognized, with letters of any a
 The note's text label wins over the page name, which wins over the journal entry name. Names like "1st Floor" give
 "1", not "1s". Numbers that are too long for a format don't match, so "12345 Gate" gets no icon instead of "1234".
 
+This also works for notes created without the Map Note window: with Foundry's note tool and **Create Journal**, or by
+macros and other modules, as long as they don't set an icon of their own.
+
 ### Map note window
 
 The **Map Note** window gets an **Automatic Icon** section below the icon settings:
 
 - Turn the automatic icon on or off for this note. When it is off, the note uses the icon chosen above as usual.
 - Change the icon text, shape, font, text size, border width and colors for this note only.
-- A preview shows the icon as you change it.
+- A preview shows the icon as you change it, in the window and on the map.
+- **Use Default Style** sets this note's style back to the default. A note only remembers what differs from the default
+  style and follows it for everything else.
+- For an existing note with an icon you picked yourself, the automatic icon stays off until you turn it on.
 - The icon text follows the journal entry, page and text label you pick, until you edit it yourself.
 - When a linked journal entry or page is renamed, the icon follows ("12 Tavern" to "14 Tavern"). Text you typed
   yourself stays, and so does the icon if the new name has no number. A GM has to be connected. Turn it off with
   **Follow Journal Renames**.
 
-The icon is saved as an SVG image in the upload folder when the note is saved.
+The icon is saved as an SVG image in the upload folder when the note is saved. Ctrl+Z on the map takes back the change
+together with its icon.
+
+### Several notes at once
+
+Select map notes and open Foundry's **Note Palette**. Its **Automatic Icon** section changes shape, font, colors and
+the other style settings of all selected notes, or turns their automatic icons on and off. Only fields you change are
+applied. When you turn icons on, each note gets the text from its own name.
 
 ### Default icon style
 
-**Configure Settings → Nik's Journal Icon Numbers → Default Icon Style** sets the style new icons start with:
+**Configure Settings → Nik's Journal Icon Numbers → Default Icon Style** sets the style of
+automatic icons. Changing it also updates existing notes, except for what you changed on a note itself:
 
 - **Shape**: circle, square, diamond, two hexagons, or none (text only).
 - **Font**: the name of any font from [Google Fonts](https://fonts.google.com), for example "Roboto Slab", with bold
@@ -82,7 +96,8 @@ The icon is saved as an SVG image in the upload folder when the note is saved.
 - **Fit Text to Shape**: long text like "A123" shrinks to fit inside the shape. On by default. Existing icons change
   the next time they're saved or rebuilt.
 - **Text and border color** and **background color**, each with an opacity slider.
-- **Icon size** of new map notes in grid squares (at least 32 pixels, Foundry's minimum), and the **label font size** of new map notes.
+- **Icon size** of new map notes in grid squares (at least 32 pixels, Foundry's minimum), and the **label font size** of new map
+  notes. An icon or label size you set in Foundry's Note Palette wins.
 
 ### Name matching
 
@@ -118,11 +133,14 @@ The built-in patterns are tried first, in the order shown, then your own.
 note's style** to restore missing images (for example after moving the upload folder), or **Use the default style**
 to give every note the current default style and size.
 
+Imported scenes don't need this: icons whose images don't exist in your world are created during the import.
+
 ### Players
 
 Players who may create map notes can use the automatic icons too. Saving the image needs the **Upload Files** and
 **Browse File Explorer** permissions; for players without them, the GM's client creates the image, so a GM has to be
-connected. If none is, the player is told, and the icon is created the next time a GM joins.
+connected. If none is, the player is told, and the icon is created the next time a GM joins. The same happens if the
+upload folder doesn't exist yet, since only GMs can create folders.
 
 ---
 
@@ -154,14 +172,14 @@ The upload folder setting of the old module isn't taken over: icons always move 
 `game.modules.get("niks-journal-icon-numbers").api`:
 
 - `matchLabel(label)`: the icon text for a name, or `null`.
-- `getNoteFlags(note)`: the automatic icon settings of a note, filled up with the defaults.
+- `getNoteFlags(note)`: the automatic icon settings of a note, filled up with the default style.
 - `applyIcon(note)`: create the icon of a note with an automatic icon and set it as the note's texture.
 - `rebuildIcons({useDefaults})`: rebuild all icons, see above.
 - `migrateCompendiumIcons({force})`: move old icon images used by unlocked Scene compendiums.
 
 The settings of a note live in `flags["niks-journal-icon-numbers"]`: `autoIcon`, `iconText`, `iconType`, `foreColor`,
-`backColor` (`#rrggbbaa`), `fontFamily`, `fontBold`, `fontItalics`, `strokeWidth`, `iconFontSize`. Changing them
-updates the icon.
+`backColor` (`#rrggbbaa`), `fontFamily`, `fontBold`, `fontItalics`, `strokeWidth`, `iconFontSize`, `autoFit`. Changing
+them updates the icon. Style settings that match the default style aren't stored, so read them with `getNoteFlags`.
 
 Debug logging: `CONFIG.debug.niksJournalIconNumbers = true`.
 
